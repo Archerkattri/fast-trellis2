@@ -267,8 +267,7 @@ def write_vxz(
         'attr': [[k, v.shape[1]] for k, v in attr.items()],
         'chunks': [],
     }
-    bin_data = b''
-    
+
     # Split into chunks
     chunk_depth = np.log2(chunk_size)
     assert chunk_depth.is_integer(), f"Chunk size must be a power of 2, got {chunk_size}"
@@ -341,11 +340,13 @@ def write_vxz(
             
         chunks = list(executor.map(worker, chunks))
     
+    offset = 0
     for chunk_info, chunk_data in chunks:
-        chunk_info['ptr'] = [len(bin_data), len(chunk_data)]
-        bin_data += chunk_data
+        chunk_info['ptr'] = [offset, len(chunk_data)]
+        offset += len(chunk_data)
         file_info['chunks'].append(chunk_info)
-        
+
+    bin_data = b''.join(data for _, data in chunks)
     file_info['compressed_size'] = len(bin_data)
     file_info['compress_ratio'] = file_info['raw_size'] / file_info['compressed_size']
     
